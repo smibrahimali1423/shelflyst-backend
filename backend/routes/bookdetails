@@ -151,5 +151,27 @@ router.post('/addcommonbook', fetchuser, fetchusername, [
 });
 
 
+// ROUTE: Remove a book from the common area using DELETE "/api/bookdetails/deletecommonbook/:id". Login required.
+// Only the user who shared the book can remove it.
+router.delete('/deletecommonbook/:id', fetchuser, async (req, res) => {
+    try {
+        const book = await CommonBookItem.findById(req.params.id);
+        if (!book) {
+            return res.status(404).json({ error: "Shared book not found" });
+        }
+        if (!book.user || book.user.toString() !== req.user.id) {
+            return res.status(403).json({ error: "You can only remove books you shared" });
+        }
+        await CommonBookItem.findByIdAndDelete(req.params.id);
+        res.json({ Success: "Shared book has been removed", id: req.params.id });
+    } catch (error) {
+        console.error(error.message);
+        if (error.name === 'CastError') {
+            return res.status(404).json({ error: "Shared book not found" });
+        }
+        res.status(500).send("Internal Server Error");
+    }
+});
+
 module.exports = router;
 
